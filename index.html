@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>スジ屋パズルTRIAL - 全18ステージ＋作問版 v.0.51</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="js/data.js"></script>
+  <script defer src="js/bgm-engine.js"></script>
+  <script defer src="js/bgm-track.js"></script>
+  <script defer src="js/sound.js"></script>
+  <script defer src="js/engine.js"></script>
+  <script defer src="js/sharecodec.js"></script>
+  <script defer src="js/creator.js"></script>
+  <script defer src="js/canvas.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div id="app-shell">
+    <!-- ==================== 1. ヘッダー＆2階層ステージ選択UI ==================== -->
+    <header class="app-header">
+      <div class="header-top">
+        <button id="btn-reset" class="btn-header-reset" title="現在のステージをリセット" aria-label="ダイヤをリセット">↺ リセット</button>
+        <div class="brand">
+          <div class="brand-icon">鉄</div>
+          <h1 class="brand-title">スジ屋パズルTRIAL</h1>
+          <span id="app-ver-badge" class="ver-badge mono">v.0.51</span>
+          <span id="header-clear-pill" class="clear-count-pill mono">★0/54</span>
+        </div>
+        <div class="header-actions">
+          <button id="btn-top-home" class="icon-btn" title="トップ画面" aria-label="トップ画面へ">🏠</button>
+          <button id="btn-sound" class="icon-btn" title="音声 ON/OFF" aria-label="音声切替">🔊</button>
+          <button id="btn-settings" class="icon-btn" title="UI設定" aria-label="UI設定">⚙️</button>
+          <button id="btn-rules" class="icon-btn help" title="ルール" aria-label="ルール説明">？</button>
+        </div>
+      </div>
+
+      <!-- モード切替＆あいことばバー -->
+      <div class="mode-bar" id="mode-bar">
+        <div class="mode-seg">
+          <button id="btn-mode-top" class="mode-btn active" type="button">🏠 トップ</button>
+          <button id="btn-mode-play" class="mode-btn" type="button">▶ あそぶ</button>
+          <button id="btn-mode-create" class="mode-btn" type="button">✏️ つくる</button>
+        </div>
+        <button id="btn-open-passphrase-in" class="passphrase-entry-btn" type="button">🔑 あいことばで遊ぶ</button>
+      </div>
+
+      <!-- 通常ステージ選択ラッパー（折りたたみ可能） -->
+      <div id="stage-nav-wrap">
+        <div class="collapse-head-bar">
+          <span id="stage-nav-summary" class="collapse-summary">ステージ選択</span>
+          <button id="btn-toggle-tabs" class="collapse-toggle-btn" type="button" aria-expanded="true">▲ タブを畳む</button>
+        </div>
+        <div id="stage-nav-body">
+          <!-- Tier 1 カテゴリタブ：入門･初級 / 中級 / 上級 / 達人 -->
+          <div class="cat-tabs" id="cat-tabs">
+            <button data-cat="beginner" class="cat-tab">
+              <span>入門･初級</span><span id="cat-prog-beginner" class="cat-prog mono">0/4</span>
+            </button>
+            <button data-cat="intermediate" class="cat-tab">
+              <span>中級</span><span id="cat-prog-intermediate" class="cat-prog mono">0/6</span>
+            </button>
+            <button data-cat="advanced" class="cat-tab">
+              <span>上級</span><span id="cat-prog-advanced" class="cat-prog mono">0/4</span>
+            </button>
+            <button data-cat="master" class="cat-tab">
+              <span>達人</span><span id="cat-prog-master" class="cat-prog mono">0/4</span>
+            </button>
+          </div>
+
+          <!-- Tier 2 ステージタブ（1行・ステージ名のみ） -->
+          <div class="stage-subtabs cols-4" id="stage-subtabs"></div>
+        </div>
+      </div>
+
+      <!-- カスタム問題 / テストプレイ用ヘッダーバー -->
+      <div id="custom-play-bar" class="custom-play-bar hidden">
+        <div class="custom-play-top">
+          <span id="custom-play-title" class="custom-play-title">オリジナル問題</span>
+          <span id="custom-author-pill" class="custom-author-pill mono">テストプレイ</span>
+        </div>
+        <div class="custom-play-btns">
+          <button id="btn-custom-back" class="custom-bar-btn" type="button">← エディタに戻る</button>
+          <button id="btn-custom-csv" class="custom-bar-btn" type="button">📤 CSV保存</button>
+          <button id="btn-custom-issue" class="custom-bar-btn issue locked" type="button">🔒 あいことば発行</button>
+          <button id="btn-custom-passphrase" class="custom-bar-btn hidden" type="button">🔑 別の問題</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 1.2 トップ画面（ホーム） ==================== -->
+    <section id="top-screen" class="top-screen">
+      <div class="top-hero-card">
+        <div class="top-hero-main">
+          <div class="top-hero-left">
+            <div class="top-diagram-emblem" aria-hidden="true">
+              <svg id="top-diagram-icon" class="top-diagram-icon" viewBox="0 0 64 64" width="44" height="44">
+                <rect x="2" y="2" width="60" height="60" rx="13" fill="#0b1326" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="2" />
+                <line x1="18" y1="7" x2="18" y2="57" stroke="#334155" stroke-width="1.2" />
+                <line x1="34" y1="7" x2="34" y2="57" stroke="#334155" stroke-width="1.2" />
+                <line x1="50" y1="7" x2="50" y2="57" stroke="#334155" stroke-width="1.2" />
+                <line x1="7" y1="16" x2="57" y2="16" stroke="#475569" stroke-width="1.2" />
+                <line x1="7" y1="32" x2="57" y2="32" stroke="#f59e0b" stroke-width="1.4" stroke-dasharray="3 2" />
+                <line x1="7" y1="48" x2="57" y2="48" stroke="#475569" stroke-width="1.2" />
+                <!-- 各停スジ（待避停車の段差付き） -->
+                <polyline points="10,16 25,32 37,32 52,48" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                <!-- 準急スジ -->
+                <polyline points="14,48 31,32 49,16" fill="none" stroke="#34d399" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+                <!-- 特急・急行スジ -->
+                <line x1="20" y1="16" x2="45" y2="48" stroke="#f87171" stroke-width="3.2" stroke-linecap="round" />
+                <circle cx="25" cy="32" r="2.7" fill="#ffffff" stroke="#38bdf8" stroke-width="1.6" />
+                <circle cx="37" cy="32" r="2.7" fill="#ffffff" stroke="#38bdf8" stroke-width="1.6" />
+                <circle cx="31" cy="32" r="2.7" fill="#ffffff" stroke="#34d399" stroke-width="1.6" />
+              </svg>
+            </div>
+            <div class="top-hero-titles">
+              <div class="top-hero-title">ダイヤグラム編成パズル</div>
+              <div class="top-hero-sub">ステージを選んで運行を捌こう</div>
+            </div>
+          </div>
+          <div class="top-hero-right">
+            <span id="top-clear-pill" class="top-hero-star mono">★0/54</span>
+            <div class="top-display-seg">
+              <button id="btn-disp-mobile" class="top-disp-btn active" type="button">📱 スマホ</button>
+              <button id="btn-disp-pc" class="top-disp-btn" type="button">💻 PC</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 縦並びカテゴリ別シナリオ一覧 -->
+      <div id="top-stage-groups" class="top-stage-groups"></div>
+
+      <!-- つくる / あいことばで遊ぶ / このゲームについて -->
+      <div class="top-extra-stack">
+        <button id="btn-top-create" class="top-action-card create" type="button">
+          <span class="top-action-icon">✏️</span>
+          <span class="top-action-body">
+            <span class="top-action-title">つくる</span>
+            <span class="top-action-sub">オリジナル問題を作成</span>
+          </span>
+          <span class="top-action-arrow">→</span>
+        </button>
+
+        <button id="btn-top-passphrase" class="top-action-card passphrase" type="button">
+          <span class="top-action-icon">🔑</span>
+          <span class="top-action-body">
+            <span class="top-action-title">あいことばで遊ぶ</span>
+            <span class="top-action-sub">共有コードを読み込む</span>
+          </span>
+          <span class="top-action-arrow">→</span>
+        </button>
+
+        <button id="btn-open-about" class="top-about-btn" type="button">
+          ℹ️ このゲームについて
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 1.5 作問エディタシェル（4ステップUI） ==================== -->
+    <section id="creator-shell" class="creator-shell hidden"></section>
+
+    <!-- ==================== プレイワークスペース（スマホ縦 / PC左右2カラム両対応） ==================== -->
+    <div id="play-workspace" class="play-workspace">
+      <!-- ==================== 2. 上段：条件バー ＋ 「何がダメ？」ボタン ＋ ミニ路線図 ==================== -->
+      <section class="top-panel">
+        <div class="cond-row">
+          <div id="cond-grid" class="cond-grid cols-3"></div>
+          <button id="btn-diag" class="btn-diag has-error" title="現在の違反・未達項目を詳しく確認">
+            <span class="btn-diag-top">
+              <span id="diag-btn-icon">🔍</span>
+              <span id="diag-btn-label">何がダメ？</span>
+              <span id="diag-count-badge" class="diag-count-badge mono">0</span>
+            </span>
+            <span id="diag-btn-sub" class="btn-diag-sub">詳細を見る</span>
+          </button>
+        </div>
+        <div class="routemap-box" id="routemap-box">
+          <div class="routemap-bar">
+            <span id="routemap-caption" class="routemap-caption">路線図</span>
+            <div class="routemap-bar-right">
+              <span id="sim-clock-badge" class="clock-badge mono">停止中 00:00</span>
+              <button id="btn-toggle-routemap" class="collapse-toggle-btn light" type="button" aria-expanded="true">▲ 畳む</button>
+            </div>
+          </div>
+          <canvas id="routemap-canvas"></canvas>
+        </div>
+      </section>
+
+      <!-- ==================== 3. 中段：種別表示フィルタ ＋ ダイヤグラムCanvas ==================== -->
+      <main class="main-area">
+        <div class="filter-bar">
+          <div id="filter-pills" class="filter-pills"></div>
+          <button id="btn-zoom" class="zoom-btn" title="横スクロール拡大切替">🔍 拡大</button>
+        </div>
+        <div id="diagram-wrap">
+          <canvas id="diagram-canvas"></canvas>
+        </div>
+      </main>
+
+      <!-- ==================== 4. 下段：クイック選択 ＋ 時刻・待避調整パネル ==================== -->
+      <footer class="bottom-panel" id="bottom-panel">
+        <div class="collapse-head-bar light bottom-collapse-bar">
+          <span id="bottom-panel-summary" class="collapse-summary dark">🚃 列車選択・時刻調整</span>
+          <button id="btn-toggle-bottom" class="collapse-toggle-btn light" type="button" aria-expanded="true">▲ 畳む</button>
+        </div>
+        <div id="bottom-panel-body">
+          <div id="train-selector" class="train-selector"></div>
+
+          <!-- 通常編集パネル -->
+          <div id="edit-area" class="edit-area">
+            <div class="dep-row">
+              <div class="dep-info">
+                <div id="ctrl-train-label" class="dep-label">L1 A駅発</div>
+                <div id="ctrl-dep-val" class="dep-val mono">00:00</div>
+              </div>
+              <div class="dep-btns">
+                <button id="btn-dep-m5" class="step-btn wide">-5分</button>
+                <button id="btn-dep-m30" class="step-btn">-30秒</button>
+                <button id="btn-dep-p30" class="step-btn">+30秒</button>
+                <button id="btn-dep-p5" class="step-btn wide">+5分</button>
+              </div>
+            </div>
+            <div id="siding-row" class="siding-row cols-1"></div>
+          </div>
+
+          <!-- 固定スジロック案内 -->
+          <div id="locked-panel" class="info-banner locked-box hidden">
+            <div>🔒 固定スジ（変更不可）</div>
+            <div id="locked-sub" class="sub mono">急行 E1：A発 00:00</div>
+          </div>
+
+          <!-- 未選択案内 -->
+          <div id="none-panel" class="info-banner none-box hidden">
+            列車または表示フィルタを選択してください
+          </div>
+
+          <!-- アクションバー -->
+          <div class="action-bar">
+            <button id="btn-play" class="btn-play">
+              <span id="btn-play-icon">▶</span>
+              <span id="btn-play-text">運行テスト</span>
+            </button>
+            <button id="btn-speed" class="btn-sub mono" title="再生速度切替">1.5x</button>
+            <button id="btn-hint" class="btn-sub btn-hint">💡ヒント</button>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- ==================== 上側フローティング別窓：「何がダメ？」診断パネル ==================== -->
+    <div id="diag-backdrop" class="diag-backdrop hidden">
+      <div class="diag-window" id="diag-window">
+        <div class="diag-win-head">
+          <div>
+            <div class="diag-win-title">🔍 何がダメ？（ダイヤ診断）</div>
+            <div class="diag-win-hint">項目タップで該当箇所を強調表示します</div>
+          </div>
+          <button id="btn-close-diag" class="diag-win-close" aria-label="閉じる">✕</button>
+        </div>
+        <div id="diag-win-body" class="diag-win-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：ルール説明 ==================== -->
+    <div id="rules-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>📘 ルール説明 <span id="rules-ver-badge" class="ver-badge mono">v.0.51</span></h2>
+          <button id="btn-close-rules" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="rule-item">
+            <div class="rule-item-title">1. ループダイヤ（1マス＝30秒）</div>
+            30分（達人Aは20分、上級B・達人Bは60分）周期で循環します。端を越えたスジも反対側から実線でつながります。
+          </div>
+          <div class="rule-item rose">
+            <div class="rule-item-title">2. 種別と安全マージン（2:00）</div>
+            列車の後ろの赤い帯（4マス）に他列車が重なると「×」が出ます。詳細は<strong>「🔍 何がダメ？」</strong>で確認できます。
+          </div>
+          <div class="rule-item amber">
+            <div class="rule-item-title">3. 待避線と貨物専用中線</div>
+            ★駅で待避を+0:30以上にすると追い越し可能（同一待避線の連続利用は前後1:00空きが必要）。<strong>「貨」駅は貨物専用</strong>のため旅客列車は待避できません。
+          </div>
+          <div class="rule-item green">
+            <div class="rule-item-title">4. 緩急接続「乗」・所要時間</div>
+            上級A・達人Aでは接続（0:30〜4:00）で<strong>「乗」</strong>が成立。上級B・達人Bでは貨物・鈍行・特急の所要時間も判定されます。
+          </div>
+          <div class="rule-item">
+            <div class="rule-item-title">5. 達人編（交差・運用・単線・貨物6:00待避）</div>
+            達人Aは折り返し3:00以上の<strong>車両運用本数（8編成以内／★3は7編成以内）</strong>と<strong>交差支障（黒×）</strong>を評価。<br>
+            達人B・上級Bの長編成貨物は待避時に<strong>最低6:00</strong>が必要。達人Bの単線支障（黒×）・[交]交換駅・[中]共用中線にも注意！
+          </div>
+          <div class="rule-item amber">
+            <div class="rule-item-title">6. 作問・あいことば・CSV保存</div>
+            <strong>「✏️ つくる」</strong>から問題作成でき、★2以上クリアで<strong>あいことば</strong>を発行できます。作業中データはCSVで保存・復元できます。
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-ok-rules" class="btn-primary-full">わかった！</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：ヒント ==================== -->
+    <div id="hint-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="hint-title">💡 スジ屋のヒント</h2>
+          <button id="btn-close-hint" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div id="hint-body" class="modal-body"></div>
+        <div class="modal-foot">
+          <button id="btn-next-hint" class="btn-primary-full" style="background:#d97706;">次のヒントを見る</button>
+          <button id="btn-ok-hint" class="btn-sub" style="padding:9px 14px;">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：最後のヒント確認（警告） ==================== -->
+    <div id="hint-confirm-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="hint-confirm-title">
+      <div class="modal-card">
+        <div class="modal-head danger">
+          <h2 id="hint-confirm-title">⚠️ 最後のヒントを表示しますか？</h2>
+          <button id="btn-close-hint-confirm" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="rule-item rose rule-danger-text">
+            最後のヒントにはパズル解法の核心が含まれています。表示してよろしいですか？
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-cancel-hint-confirm" class="btn-modal-cancel">キャンセル</button>
+          <button id="btn-ok-hint-confirm" class="btn-modal-danger">表示する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：クリア祝福 ==================== -->
+    <div id="clear-modal" class="modal-backdrop hidden">
+      <div class="modal-card clear-card">
+        <div id="clear-stars" class="clear-stars"></div>
+        <div><span id="clear-badge" class="clear-badge s2">★2 STAGE CLEAR!</span></div>
+        <h2 id="clear-title" class="clear-title">ダイヤ編成 成功！</h2>
+        <p id="clear-desc" class="clear-desc"></p>
+        <div id="clear-metrics" class="clear-metrics"></div>
+        <div class="clear-btns">
+          <button id="btn-clear-next" class="btn-next-stage hidden">次のステージへ進む →</button>
+          <button id="btn-clear-watch" class="btn-watch">▶ 運行テストを眺める</button>
+          <button id="btn-clear-close" class="btn-sub" style="width:100%;padding:8.5px;">盤面をそのまま見る</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：リセット確認（別窓警告） ==================== -->
+    <div id="reset-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+      <div class="modal-card">
+        <div class="modal-head danger">
+          <h2 id="reset-modal-title">⚠️ ダイヤをリセットしますか？</h2>
+          <button id="btn-close-reset" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="reset-modal-desc" class="rule-item rose rule-danger-text">
+            現在のステージで調整したダイヤが初期状態に戻ります。
+          </div>
+          <div class="modal-note-text">
+            ※ 他ステージや獲得★は保持されます。
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-cancel-reset" class="btn-modal-cancel">キャンセル</button>
+          <button id="btn-confirm-reset" class="btn-modal-danger">リセットする</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：あいことば読込 ==================== -->
+    <div id="passphrase-in-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>🔑 あいことばで遊ぶ</h2>
+          <button id="btn-close-passphrase-in" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="modal-note-text">
+            あいことばを貼り付けてください。
+          </div>
+          <textarea id="passphrase-in-text" class="cr-textarea mono" rows="4" placeholder="例：あいうえ　かくけこ　..."></textarea>
+          <div id="passphrase-in-error" class="rule-item rose rule-danger-text hidden"></div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-cancel-passphrase-in" class="btn-modal-cancel">閉じる</button>
+          <button id="btn-load-passphrase" class="btn-primary-full" style="flex:1;">読み込んで遊ぶ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：あいことば発行 ==================== -->
+    <div id="passphrase-out-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>🔑 あいことば発行完了！</h2>
+          <button id="btn-close-passphrase-out" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="passphrase-out-meta" class="rule-item green" style="font-weight:700;"></div>
+          <textarea id="passphrase-out-text" class="cr-textarea mono passphrase-box" rows="4" readonly></textarea>
+          <div id="passphrase-copy-msg" class="passphrase-copy-msg hidden">📋 クリップボードにコピーしました！</div>
+          <div class="modal-note-text">
+            ※ 固定スジ以外は初期位置で共有されます。
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-copy-passphrase" class="btn-primary-full" style="flex:1;background:#0284c7;">📋 コピーする</button>
+          <button id="btn-ok-passphrase-out" class="btn-sub" style="padding:9px 14px;">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：下書きスロット管理 ==================== -->
+    <div id="drafts-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>📚 作問下書き管理（最大5件）</h2>
+          <button id="btn-close-drafts" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="drafts-list" class="drafts-list"></div>
+          <div class="cr-btn-pair" style="margin-top:8px;">
+            <button type="button" id="btn-drafts-csv-save" class="cr-action-btn">📤 編集保存(CSV)</button>
+            <button type="button" id="btn-drafts-csv-load" class="cr-action-btn accent">📥 編集読込(CSV)</button>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-ok-drafts" class="btn-primary-full">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：UI設定 ==================== -->
+    <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="settings-modal-title">⚙️ UI設定</h2>
+          <button id="btn-close-settings" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="settings-list">
+            <div class="setting-row">
+              <div class="setting-label">
+                <div class="setting-title">カラーテーマ</div>
+              </div>
+              <div class="setting-seg">
+                <button id="btn-theme-light" class="setting-seg-btn active" type="button">☀️ ライト</button>
+                <button id="btn-theme-dark" class="setting-seg-btn" type="button">🌙 ダーク</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-label">
+                <div class="setting-title">画面レイアウト</div>
+              </div>
+              <div class="setting-seg">
+                <button id="btn-setting-mobile" class="setting-seg-btn active" type="button">📱 スマホ</button>
+                <button id="btn-setting-pc" class="setting-seg-btn" type="button">💻 PC</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-label">
+                <div class="setting-title">🎵 BGM</div>
+                <div class="setting-sub">Signal Hold Delay</div>
+              </div>
+              <button id="btn-setting-bgm" class="setting-toggle-btn on" type="button">ON</button>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-label">
+                <div class="setting-title">🔔 効果音</div>
+              </div>
+              <button id="btn-setting-se" class="setting-toggle-btn on" type="button">ON</button>
+            </div>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-ok-settings" class="btn-primary-full">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：このゲームについて ==================== -->
+    <div id="about-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="about-modal-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2 id="about-modal-title">ℹ️ このゲームについて</h2>
+          <button id="btn-close-about" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="about-meta-table">
+            <div class="about-meta-row"><span class="about-meta-k">ゲーム名</span><span class="about-meta-v">スジ屋パズルTRIAL</span></div>
+            <div class="about-meta-row"><span class="about-meta-k">バージョン</span><span id="about-ver-badge" class="about-meta-v mono">v.0.51</span></div>
+            <div class="about-meta-row"><span class="about-meta-k">最終更新日</span><span class="about-meta-v mono">2026-12-05</span></div>
+            <div class="about-meta-row"><span class="about-meta-k">権利表記</span><span class="about-meta-v">Copyright (c) 2026 しーさいど</span></div>
+            <div class="about-meta-row"><span class="about-meta-k">ライセンス</span><span class="about-meta-v mono">MIT</span></div>
+          </div>
+
+          <div class="rule-item amber">
+            <div class="rule-item-title">保存データに関する注意</div>
+            クリア記録や作問下書きはブラウザ内に保存されます。<strong>キャッシュ削除でデータが消えるおそれ</strong>があるため、重要な作問はCSV保存を推奨します。
+          </div>
+
+          <div class="rule-item">
+            <div class="rule-item-title">データ・プライバシーに関する注記</div>
+            <p class="about-note-p">※本ゲームはお使いのブラウザ内のみで完結して動作します。プレイ内容・スコア・スクリーンショット等のデータが外部へ送信されたり、AIの学習に利用されたりすることは一切ありません。</p>
+            <p class="about-note-p">※本プロジェクトのコーディング・BGM生成には AI（Gemini）を使用しています。</p>
+            <p class="about-note-p">※本ゲームは実在の鉄道会社様とは一切関係ありません。</p>
+          </div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-ok-about" class="btn-primary-full">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== モーダル：CSV / 共通通知 ==================== -->
+    <div id="alert-modal" class="modal-backdrop hidden">
+      <div class="modal-card">
+        <div class="modal-head danger">
+          <h2 id="alert-title">⚠️ 読み込みエラー</h2>
+          <button id="btn-close-alert" class="modal-close" aria-label="閉じる">✕</button>
+        </div>
+        <div class="modal-body">
+          <div id="alert-body" class="rule-item rose rule-danger-text"></div>
+        </div>
+        <div class="modal-foot">
+          <button id="btn-ok-alert" class="btn-primary-full">OK</button>
+        </div>
+      </div>
+    </div>
+
+    <input id="csv-file-input" type="file" accept=".csv,text/csv" class="hidden" />
+    <div id="toast-banner" class="toast-banner hidden"></div>
+  </div>
+</body>
+</html>
